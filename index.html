@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>충주 문화재 CSV 지도</title>
+  <style>
+    :root {
+      --bg: #ecf0e6;
+      --panel: rgba(255, 255, 255, 0.92);
+      --panel-dark: rgba(15, 23, 42, 0.78);
+      --text: #172033;
+      --muted: #667085;
+      --line: #d8e0d6;
+      --green: #136f63;
+      --green-dark: #0d4f49;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .app {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at top left, rgba(19, 111, 99, 0.14), transparent 28%),
+        radial-gradient(circle at top right, rgba(183, 121, 31, 0.08), transparent 24%),
+        var(--bg);
+    }
+
+    #map {
+      position: absolute;
+      inset: 0;
+    }
+
+    .overlay {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: min(420px, calc(100vw - 32px));
+      display: grid;
+      gap: 12px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .card {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      overflow: hidden;
+    }
+
+    .hero {
+      padding: 16px 16px 14px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      width: fit-content;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(19, 111, 99, 0.1);
+      color: var(--green-dark);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    h1 {
+      margin: 10px 0 8px;
+      font-size: clamp(24px, 3vw, 34px);
+      line-height: 1.1;
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .controls {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #344054;
+    }
+
+    input, button {
+      font: inherit;
+    }
+
+    input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus {
+      outline: none;
+      border-color: rgba(19, 111, 99, 0.55);
+      box-shadow: 0 0 0 4px rgba(19, 111, 99, 0.12);
+    }
+
+    .status {
+      min-height: 40px;
+      padding: 10px 12px;
+      border-left: 4px solid var(--green);
+      border-radius: 12px;
+      background: rgba(247, 250, 248, 0.92);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .panel {
+      padding: 14px 16px 16px;
+    }
+
+    .panel-title {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .selected {
+      display: grid;
+      gap: 8px;
+    }
+
+    .selected-name {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+
+    .selected-desc,
+    .selected-address,
+    .selected-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: rgba(19, 111, 99, 0.08);
+      border: 1px solid rgba(19, 111, 99, 0.2);
+      color: var(--green-dark);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .list-wrap {
+      max-height: 240px;
+      overflow: auto;
+      display: grid;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+
+    .row-item {
+      display: grid;
+      gap: 4px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      cursor: pointer;
+    }
+
+    .row-item:hover {
+      background: rgba(19, 111, 99, 0.08);
+      border-color: rgba(19, 111, 99, 0.28);
+    }
+
+    .row-name {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .row-meta {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .map-note {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      max-width: min(420px, calc(100vw - 32px));
+      z-index: 20;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.66);
+      color: #dce7f5;
+      font-size: 12px;
+      line-height: 1.5;
+      pointer-events: none;
+      box-shadow: var(--shadow);
+    }
+
+    .map-note strong {
+      color: #fff;
+    }
+
+    .map-empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+      color: rgba(229, 238, 248, 0.82);
+      font-size: 14px;
+      line-height: 1.7;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    @media (max-width: 900px) {
+      .overlay {
+        left: 12px;
+        top: 12px;
+        width: calc(100vw - 24px);
+      }
+
+      .map-note {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        max-width: none;
+      }
+
+      .list-wrap {
+        max-height: 180px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="map"></div>
+    <div id="emptyMap" class="map-empty">CSV를 읽으면 지도가 전체 화면으로 표시됩니다. 아직 데이터가 없으면 샘플 문화재가 보입니다.</div>
+
+    <div class="overlay">
+      <section class="card hero">
+        <div class="eyebrow">충주 문화재 CSV 지도</div>
+        <h1>지도를 꽉 채우고 CSV만 읽기</h1>
+        <p class="lead">공공데이터 호출은 미리 한 번만 하고, 웹페이지는 CSV만 읽어 문화재 제목과 위치, 대표 썸네일을 바로 지도에 뿌립니다.</p>
+      </section>
+
+      <section class="card controls">
+        <div id="status" class="status">heritage.csv를 자동으로 읽는 중입니다.</div>
+      </section>
+
+      <section class="card panel">
+        <h2 class="panel-title">선택된 문화재</h2>
+        <div class="selected">
+          <div>
+            <h3 id="selectedName" class="selected-name">중앙탑 사적공원</h3>
+            <p id="selectedDesc" class="selected-desc">충주 탑평리 칠층석탑을 중심으로 조성된 공원으로, 남한강변에 자리한 통일신라 시대 석탑 문화유산이다.</p>
+            <p id="selectedAddress" class="selected-address">충청북도 충주시 중앙탑면 탑정안길 6</p>
+          </div>
+          <div class="chips" id="chips"></div>
+          <div class="list-wrap" id="listWrap"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="map-note"><strong>배포 조건:</strong> 카카오 개발자 콘솔에 도메인을 등록해야 합니다. 로컬 file:// 에서는 SDK가 막힐 수 있습니다.</div>
+  </div>
+
+  <script>
+    const sampleCsv = `title,address,thumbnail,description
+중앙탑 사적공원,충청북도 충주시 중앙탑면 탑정안길 6,https://www.chungju.go.kr/DATA/bbs/20190919055218428.jpg,충주 탑평리 칠층석탑을 중심으로 조성된 공원으로 남한강변에 자리한 통일신라 시대 석탑 문화유산이다.`;
+    const kakaoAppKey = '6705f4e8b4487dfc4a2fc953ca513946';
+
+    const els = {
+      status: document.getElementById('status'),
+      selectedName: document.getElementById('selectedName'),
+      selectedDesc: document.getElementById('selectedDesc'),
+      selectedAddress: document.getElementById('selectedAddress'),
+      chips: document.getElementById('chips'),
+      listWrap: document.getElementById('listWrap'),
+      emptyMap: document.getElementById('emptyMap'),
+      map: document.getElementById('map'),
+    };
+
+    let map = null;
+    let geocoder = null;
+    let infoWindow = null;
+    let currentMarkers = [];
+    let currentItems = [];
+    let requestId = 0;
+    let mapReady = false;
+    const csvPath = 'heritage.csv';
+
+    function setStatus(message, tone = 'normal') {
+      els.status.textContent = message;
+      els.status.style.borderLeftColor = tone === 'error' ? '#ef4444' : tone === 'done' ? 'var(--green)' : 'var(--green)';
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function parseCsv(text) {
+      const lines = text.trim().split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = splitCsvLine(lines[0]).map((h) => h.trim());
+      return lines.slice(1).map((line) => {
+        const values = splitCsvLine(line);
+        const row = {};
+        headers.forEach((header, index) => {
+          row[header] = (values[index] || '').trim();
+        });
+        return {
+          title: row.title || row.name || '이름 없는 문화재',
+          address: row.address || row.location || '',
+          thumbnail: row.thumbnail || row.thumb || '',
+          description: row.description || row.desc || '',
+        };
+      }).filter((item) => item.title || item.address || item.thumbnail);
+    }
+
+    function splitCsvLine(line) {
+      const values = [];
+      let current = '';
+      let quoted = false;
+
+      for (let i = 0; i < line.length; i += 1) {
+        const char = line[i];
+        const next = line[i + 1];
+        if (char === '"') {
+          if (quoted && next === '"') {
+            current += '"';
+            i += 1;
+          } else {
+            quoted = !quoted;
+          }
+        } else if (char === ',' && !quoted) {
+          values.push(current);
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+
+      values.push(current);
+      return values;
+    }
+
+    function updateSelected(item) {
+      els.selectedName.textContent = item.title;
+      els.selectedDesc.textContent = item.description || '설명 없음';
+      els.selectedAddress.textContent = item.address || '주소 없음';
+      els.chips.innerHTML = [item.address ? '주소 있음' : '주소 없음', item.thumbnail ? '썸네일 있음' : '썸네일 없음']
+        .map((label) => `<span class="chip">${escapeHtml(label)}</span>`)
+        .join('');
+    }
+
+    function renderList(items) {
+      els.listWrap.innerHTML = '';
+      if (!items.length) {
+        els.listWrap.innerHTML = '<div class="row-meta">표시할 항목이 없습니다.</div>';
+        return;
+      }
+
+      items.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'row-item';
+        row.innerHTML = `
+          <p class="row-name">${index + 1}. ${escapeHtml(item.title)}</p>
+          <p class="row-meta">${escapeHtml(item.address || '주소 없음')}</p>
+        `;
+        row.addEventListener('click', () => focusItem(index));
+        els.listWrap.appendChild(row);
+      });
+    }
+
+    function clearMarkers() {
+      currentMarkers.forEach((marker) => marker.setMap(null));
+      currentMarkers = [];
+    }
+
+    function openInfo(item, marker) {
+      infoWindow.setContent(`
+        <div style="padding:10px 12px;min-width:180px;font-size:13px;line-height:1.5;">
+          <div style="font-weight:800;margin-bottom:4px;">${escapeHtml(item.title)}</div>
+          <div style="color:#475569;">${escapeHtml(item.address || '주소 정보 없음')}</div>
+        </div>
+      `);
+      infoWindow.open(map, marker);
+    }
+
+    function geocode(query) {
+      return new Promise((resolve) => {
+        if (!geocoder || !query) return resolve(null);
+        geocoder.addressSearch(query, (result, status) => {
+          if (status === kakao.maps.services.Status.OK && result && result[0]) {
+            resolve({ lat: Number(result[0].y), lng: Number(result[0].x), query });
+          } else {
+            resolve(null);
+          }
+        });
+      });
+    }
+
+    async function renderMap(items, focusIndex = 0) {
+      const currentRequest = ++requestId;
+      if (!mapReady) {
+        setStatus('카카오맵이 아직 준비되지 않았습니다.', 'error');
+        return;
+      }
+
+      clearMarkers();
+      els.emptyMap.style.display = 'grid';
+      setStatus('주소를 좌표로 바꾸는 중입니다...');
+
+      const points = [];
+      for (const item of items) {
+        const candidates = [item.address, item.title].filter(Boolean);
+        let found = null;
+        for (const candidate of candidates) {
+          found = await geocode(candidate);
+          if (found) break;
+        }
+        if (found) points.push({ ...item, ...found });
+      }
+
+      if (currentRequest !== requestId) return;
+
+      if (!points.length) {
+        setStatus('좌표를 찾지 못했습니다. CSV의 주소를 확인해 주세요.', 'error');
+        return;
+      }
+
+      const bounds = new kakao.maps.LatLngBounds();
+      points.forEach((item, index) => {
+        const position = new kakao.maps.LatLng(item.lat, item.lng);
+        const marker = new kakao.maps.Marker({ map, position });
+        currentMarkers.push(marker);
+        bounds.extend(position);
+        kakao.maps.event.addListener(marker, 'click', () => openInfo(item, marker));
+        if (index === focusIndex) openInfo(item, marker);
+      });
+
+      if (points.length === 1) {
+        map.setCenter(new kakao.maps.LatLng(points[0].lat, points[0].lng));
+        map.setLevel(4);
+      } else {
+        map.setBounds(bounds);
+      }
+
+      els.emptyMap.style.display = 'none';
+      updateSelected(points[Math.min(focusIndex, points.length - 1)]);
+      setStatus(`${points.length}건의 문화재 위치를 지도에 표시했습니다.`, 'done');
+    }
+
+    function focusItem(index) {
+      if (!currentItems[index]) return;
+      updateSelected(currentItems[index]);
+      renderMap(currentItems, index);
+    }
+
+    function renderAll(items) {
+      currentItems = items.length ? items : [{
+        title: '중앙탑 사적공원',
+        address: '충청북도 충주시 중앙탑면 탑정안길 6',
+        thumbnail: '',
+        description: '샘플 문화재',
+      }];
+      renderList(currentItems);
+      updateSelected(currentItems[0]);
+      renderMap(currentItems, 0);
+    }
+
+    function loadCsvFromText(text, sourceLabel) {
+      const items = parseCsv(text);
+      if (!items.length) {
+        setStatus(`${sourceLabel}에서 읽을 데이터가 없습니다.`, 'error');
+        return;
+      }
+      renderAll(items);
+      setStatus(`${sourceLabel}에서 ${items.length}건을 불러왔습니다.`, 'done');
+    }
+
+    async function tryLoadDefaultCsv() {
+      const response = await fetch(csvPath, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`CSV 파일을 읽지 못했습니다. (${response.status})`);
+      const text = await response.text();
+      loadCsvFromText(text, csvPath);
+    }
+
+    function loadMapSdk() {
+      return new Promise((resolve, reject) => {
+        if (window.kakao && window.kakao.maps && typeof window.kakao.maps.load === 'function') {
+          window.kakao.maps.load(() => {
+            map = new kakao.maps.Map(els.map, {
+              center: new kakao.maps.LatLng(36.991, 127.926),
+              level: 7,
+            });
+            geocoder = new kakao.maps.services.Geocoder();
+            infoWindow = new kakao.maps.InfoWindow({ zIndex: 2 });
+            mapReady = true;
+            resolve();
+          });
+          return;
+        }
+
+        const script = document.createElement('script');
+        script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(kakaoAppKey)}&libraries=services&autoload=false`;
+        script.onload = () => {
+          if (!window.kakao || !window.kakao.maps) {
+            reject(new Error('카카오맵 SDK를 사용할 수 없습니다.'));
+            return;
+          }
+          window.kakao.maps.load(() => {
+            map = new kakao.maps.Map(els.map, {
+              center: new kakao.maps.LatLng(36.991, 127.926),
+              level: 7,
+            });
+            geocoder = new kakao.maps.services.Geocoder();
+            infoWindow = new kakao.maps.InfoWindow({ zIndex: 2 });
+            mapReady = true;
+            resolve();
+          });
+        };
+        script.onerror = () => reject(new Error('카카오맵 SDK를 불러오지 못했습니다.'));
+        document.head.appendChild(script);
+      });
+    }
+
+    async function init() {
+      try {
+        await loadMapSdk();
+        setStatus('지도 준비 완료. CSV를 불러오면 됩니다.', 'done');
+      } catch (error) {
+        setStatus(error.message || '카카오맵 SDK 로드 실패', 'error');
+      }
+
+      renderAll([{ title: '중앙탑 사적공원', address: '충청북도 충주시 중앙탑면 탑정안길 6', thumbnail: '', description: '샘플 문화재' }]);
+
+      try {
+        await tryLoadDefaultCsv();
+      } catch {
+        setStatus('heritage.csv를 찾지 못했습니다. 샘플 데이터를 사용합니다.', 'error');
+        loadCsvFromText(sampleCsv, '샘플 CSV');
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

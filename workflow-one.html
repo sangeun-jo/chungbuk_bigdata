@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>충주 문화유산 캐릭터 워크플로우</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f6f4;
+      --surface: #ffffff;
+      --surface-soft: #f8faf7;
+      --text: #172033;
+      --muted: #667085;
+      --line: #dfe5df;
+      --green: #136f63;
+      --green-dark: #0d4f49;
+      --rose: #b4235a;
+      --gold: #b7791f;
+      --shadow: 0 16px 42px rgba(23, 32, 51, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background:
+        linear-gradient(180deg, rgba(19, 111, 99, 0.08), transparent 280px),
+        var(--bg);
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 20px 40px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 3.6vw, 42px);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      margin: 10px 0 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .control {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #344054;
+    }
+
+    input,
+    select,
+    button {
+      font: inherit;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      padding: 11px 12px;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: rgba(19, 111, 99, 0.55);
+      box-shadow: 0 0 0 3px rgba(19, 111, 99, 0.12);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+
+    button {
+      min-height: 42px;
+      border: 0;
+      border-radius: 8px;
+      padding: 0 14px;
+      cursor: pointer;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: 0.68;
+    }
+
+    .primary {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .secondary {
+      background: #e8f2ee;
+      color: var(--green-dark);
+    }
+
+    .status {
+      min-height: 38px;
+      border-left: 4px solid var(--green);
+      background: var(--surface-soft);
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .main {
+      display: grid;
+      gap: 16px;
+    }
+
+    .hero-card {
+      overflow: hidden;
+    }
+
+    .character {
+      display: grid;
+      grid-template-columns: minmax(260px, 38%) minmax(0, 1fr);
+      min-height: 430px;
+    }
+
+    .portrait {
+      position: relative;
+      background: #111827;
+      isolation: isolate;
+      min-height: 360px;
+    }
+
+    .generated-art {
+      width: 100%;
+      height: 100%;
+      min-height: 430px;
+      display: block;
+    }
+
+    .portrait::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 35%, rgba(17, 24, 39, 0.86));
+      z-index: 1;
+    }
+
+    .badge {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      right: 16px;
+      z-index: 2;
+      color: #fff;
+    }
+
+    .badge-name {
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1.18;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .badge-type {
+      margin-top: 6px;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.82);
+      line-height: 1.45;
+    }
+
+    .empty-portrait {
+      min-height: 430px;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: rgba(255, 255, 255, 0.82);
+      text-align: center;
+      line-height: 1.6;
+      background:
+        linear-gradient(135deg, rgba(19, 111, 99, 0.8), rgba(180, 35, 90, 0.72)),
+        #172033;
+    }
+
+    .reference-note {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 2;
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 8px;
+      color: rgba(255, 255, 255, 0.88);
+      background: rgba(17, 24, 39, 0.42);
+      backdrop-filter: blur(8px);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .profile {
+      padding: 22px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .profile-head {
+      display: grid;
+      gap: 8px;
+    }
+
+    .profile h2 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 36px);
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 9px;
+      background: #fff;
+      color: #344054;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .tag.rose {
+      color: var(--rose);
+      border-color: rgba(180, 35, 90, 0.25);
+      background: rgba(180, 35, 90, 0.07);
+    }
+
+    .tag.gold {
+      color: #8a570f;
+      border-color: rgba(183, 121, 31, 0.26);
+      background: rgba(183, 121, 31, 0.09);
+    }
+
+    .description {
+      margin: 0;
+      color: #344054;
+      line-height: 1.72;
+      font-size: 14px;
+    }
+
+    .dialogues {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .dialogues li {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 12px 11px 36px;
+      background: var(--surface-soft);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .dialogues li::before {
+      content: "“";
+      position: absolute;
+      left: 13px;
+      top: 8px;
+      color: var(--rose);
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .keyword-box {
+      display: grid;
+      gap: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+    }
+
+    .keyword-title {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .keyword-text {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .keyword-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .keyword-list li {
+      border: 1px solid rgba(19, 111, 99, 0.26);
+      border-radius: 999px;
+      padding: 7px 10px;
+      background: rgba(19, 111, 99, 0.08);
+      color: var(--green-dark);
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .prompt-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #101828;
+      color: #e6edf7;
+    }
+
+    .prompt-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .prompt-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .copy-button {
+      min-height: 34px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 0 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .prompt-output {
+      margin: 0;
+      padding: 0;
+      max-height: 280px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: keep-all;
+      color: #e6edf7;
+      background: transparent;
+      font-size: 12px;
+      line-height: 1.62;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .workflow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .step-label {
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .step-value {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      font-weight: 800;
+    }
+
+    .raw {
+      padding: 14px;
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    summary {
+      cursor: pointer;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 900;
+      background: #f6f8fb;
+    }
+
+    pre {
+      margin: 0;
+      padding: 14px;
+      overflow: auto;
+      max-height: 360px;
+      color: #e6edf7;
+      background: #101828;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 980px) {
+      header,
+      .layout,
+      .character,
+      .workflow {
+        grid-template-columns: 1fr;
+      }
+
+      .generated-art,
+      .empty-portrait {
+        min-height: 320px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <p class="eyebrow">Chungju Heritage Character Workflow</p>
+        <h1>문화유산 데이터 1개로 의인화 캐릭터 워크플로우 생성</h1>
+        <p class="lead">충주시 문화유산 API의 사진 URL과 설명을 캐릭터 생성 입력값으로 사용합니다. 실제 역사 인물은 캐릭터화하지 않고 장소, 유물, 구조물만 의인화합니다.</p>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel control">
+        <h2 class="panel-title">API 설정</h2>
+
+        <div class="field">
+          <label for="serviceKey">serviceKey</label>
+          <input id="serviceKey" type="text" spellcheck="false" value="VQkBygJ/7mv14hPtKpKb51JWkbyrIRacS9F1+FkZiY/wOh3uWfQQ/orXlf2CVWdtkNgO3ywtOjaP8zwVItNbBA==" />
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="pageIndex">pageIndex</label>
+            <input id="pageIndex" type="number" min="1" step="1" value="1" />
+          </div>
+          <div class="field">
+            <label for="firstIndex">firstIndex</label>
+            <input id="firstIndex" type="number" min="1" step="1" value="1" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="endpoint">상세 기능</label>
+          <select id="endpoint">
+            <option value="/getCjHistUnescoInfo">문화유산 데이터</option>
+            <option value="/getCjHistTimeLineInfo">연표 데이터</option>
+          </select>
+        </div>
+
+        <div class="actions">
+          <button id="runBtn" class="primary" type="button" title="API에서 데이터 1개를 가져와 캐릭터를 생성합니다.">▶ 실행</button>
+          <button id="sampleBtn" class="secondary" type="button" title="샘플 데이터로 결과 화면을 채웁니다.">샘플</button>
+        </div>
+
+        <div id="status" class="status">대기 중</div>
+      </aside>
+
+      <section class="main">
+        <section class="panel hero-card">
+          <div id="character" class="character"></div>
+        </section>
+
+        <section class="panel workflow" aria-label="workflow steps">
+          <div class="step">
+            <p class="step-label">STEP 1</p>
+            <p class="step-value">공공 API 데이터 1개 로드</p>
+          </div>
+          <div class="step">
+            <p class="step-label">STEP 2</p>
+            <p class="step-value">사진/설명을 이미지 생성 입력값으로 변환</p>
+          </div>
+          <div class="step">
+            <p class="step-label">STEP 3</p>
+            <p class="step-value">설명 기반 대사 5개 생성</p>
+          </div>
+          <div class="step">
+            <p class="step-label">STEP 4</p>
+            <p class="step-value">위치 기반 검색 키워드만 제안</p>
+          </div>
+        </section>
+
+        <section class="panel raw">
+          <details>
+            <summary>원본 데이터</summary>
+            <pre id="rawOutput">아직 데이터가 없습니다.</pre>
+          </details>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const endpointBase = 'https://apis.data.go.kr/4390000/GetCjHistoryService';
+
+    const elements = {
+      serviceKey: document.getElementById('serviceKey'),
+      pageIndex: document.getElementById('pageIndex'),
+      firstIndex: document.getElementById('firstIndex'),
+      endpoint: document.getElementById('endpoint'),
+      runBtn: document.getElementById('runBtn'),
+      sampleBtn: document.getElementById('sampleBtn'),
+      status: document.getElementById('status'),
+      character: document.getElementById('character'),
+      rawOutput: document.getElementById('rawOutput'),
+    };
+
+    const sampleItem = {
+      name: '중앙탑 사적공원',
+      description: '충주 탑평리 칠층석탑을 중심으로 조성된 공원으로, 남한강변에 자리한 통일신라 시대 석탑 문화유산이다.',
+      address: '충청북도 충주시 중앙탑면 탑정안길 6',
+      organization: '충주시',
+      images: [
+        'https://www.chungju.go.kr/DATA/bbs/20190919055218428.jpg',
+      ],
+      source: 'sample',
+      raw: '<sample>API 호출 실패 시 화면 확인용 데이터</sample>',
+    };
+
+    function buildUrl() {
+      const url = new URL(endpointBase + elements.endpoint.value);
+      url.searchParams.set('serviceKey', elements.serviceKey.value.trim());
+      url.searchParams.set('pageIndex', elements.pageIndex.value.trim() || '1');
+      url.searchParams.set('firstIndex', elements.firstIndex.value.trim() || '1');
+      url.searchParams.set('dataType', 'xml');
+      return url;
+    }
+
+    function setStatus(message, type = 'normal') {
+      elements.status.textContent = message;
+      const color = type === 'error' ? 'var(--rose)' : type === 'done' ? 'var(--green)' : 'var(--gold)';
+      elements.status.style.borderLeftColor = color;
+    }
+
+    function getText(node, selectors) {
+      for (const selector of selectors) {
+        const found = node.querySelector(selector);
+        if (found && found.textContent.trim()) {
+          return found.textContent.trim();
+        }
+      }
+      return '';
+    }
+
+    function parseXmlItem(xmlText) {
+      const xmlDoc = new DOMParser().parseFromString(xmlText, 'application/xml');
+      if (xmlDoc.querySelector('parsererror')) {
+        throw new Error('XML 응답을 파싱할 수 없습니다.');
+      }
+
+      const item = xmlDoc.querySelector('body > items > item') || xmlDoc.querySelector('item');
+      if (!item) {
+        throw new Error('응답에 item 데이터가 없습니다.');
+      }
+
+      const name = getText(item, ['cltrl_hrtg_nm', 'title', 'name', 'tl_name']) || '이름 없는 문화유산';
+      const description = getText(item, ['desc', 'cntn', 'content', 'dtl_cont', 'expln']) || '상세 설명이 비어 있습니다.';
+      const address = getText(item, ['lotno_addr', 'road_nm_addr', 'cntn_url_addr', 'instl_plc', 'addr']);
+      const organization = getText(item, ['mng_inst_nm', 'org', 'dept_nm']);
+      const images = Array.from(item.querySelectorAll('imgList > imgUrl, imgUrl, imageUrl, fileUrl'))
+        .map((node) => node.textContent.trim())
+        .filter(Boolean);
+
+      return {
+        name,
+        description,
+        address,
+        organization,
+        images,
+        source: 'api',
+        raw: new XMLSerializer().serializeToString(item),
+      };
+    }
+
+    function normalizeKeywords(item) {
+      const text = `${item.name} ${item.description} ${item.address}`;
+      const location = item.address || item.name;
+      if (/제천|의림지/.test(text)) return ['제천 특산물', '제천 사과', '제천 기념품'];
+      if (/보은|삼년산성/.test(text)) return ['보은 특산물', '보은 대추', '보은 기념품'];
+      if (/충주|중앙탑|탄금대|남한강/.test(text)) return ['충주 특산물', '충주 사과', '충주 문화재 기념품'];
+      if (/청주|상당산성|직지/.test(text)) return ['청주 특산물', '청주 직지 기념품', '청주 관광 기념품'];
+      if (/단양|도담|온달/.test(text)) return ['단양 특산물', '단양 마늘', '단양 관광 기념품'];
+      return [`${location} 특산물`, `${location} 기념품`, '충북 관광 기념품'];
+    }
+
+    function isHistoricalPersonItem(item) {
+      const text = `${item.name} ${item.description}`;
+      return /묘|묘소|영정|초상|신도비|위패|사당|생가|고택|인물|장군|선생|공신|문신|무신|학자|열녀|효자/.test(text);
+    }
+
+    function getPersonSafeSubject(item) {
+      if (!isHistoricalPersonItem(item)) return item.name.replace(/\s+/g, ' ').trim();
+      if (/묘|묘소/.test(item.name)) return `${item.name.replace(/\s+/g, ' ').trim()}의 묘역 수호자`;
+      if (/생가|고택/.test(item.name)) return `${item.name.replace(/\s+/g, ' ').trim()}의 옛집 수호자`;
+      if (/사당|영정|초상|위패/.test(item.name)) return `${item.name.replace(/\s+/g, ' ').trim()}의 기억 보관자`;
+      return `${item.name.replace(/\s+/g, ' ').trim()} 문화재 수호자`;
+    }
+
+    function getMaterialType(text) {
+      if (/돌|석|탑|암|바위|묘/.test(text)) return '석재 기반 수호 캐릭터';
+      if (/철|금속|검|갑옷|동종|쇠/.test(text)) return '금속 기반 수호 캐릭터';
+      if (/나무|목|숲|정자|고택|생가/.test(text)) return '목재 기반 수호 캐릭터';
+      if (/강|호수|못|남한강|의림지/.test(text)) return '수변 기반 수호 캐릭터';
+      return '장소 기반 수호 캐릭터';
+    }
+
+    function createCharacterSvg(item, character) {
+      const text = `${item.name} ${item.description} ${item.address}`;
+      const palette = /돌|석|탑|암|바위|묘/.test(text)
+        ? ['#455a64', '#d9c8a9', '#136f63']
+        : /철|금속|검|갑옷|동종|쇠/.test(text)
+          ? ['#334155', '#94a3b8', '#b4235a']
+          : /나무|목|숲|정자|고택|생가/.test(text)
+            ? ['#31572c', '#90a955', '#b7791f']
+            : /강|호수|못|남한강|의림지/.test(text)
+              ? ['#0f4c81', '#4ea8de', '#136f63']
+              : ['#172033', '#8aa39b', '#b7791f'];
+      const safeTitle = escapeHtml(character.subject);
+      const motif = /탑|석탑/.test(text) ? 'tower' : /묘|묘소/.test(text) ? 'tomb' : /강|호수|못|남한강/.test(text) ? 'water' : 'seal';
+      const motifShape = {
+        tower: '<path d="M192 108h128l-18 32H210zM210 152h92v44h-92zM194 210h124l-18 34h-88zM226 256h58v82h-58z" fill="#f7efe0" opacity=".92"/>',
+        tomb: '<path d="M160 306c18-72 172-72 190 0H160z" fill="#f7efe0" opacity=".88"/><path d="M214 148h82v142h-82z" rx="10" fill="#f7efe0" opacity=".78"/>',
+        water: '<path d="M112 282c50-34 88 34 138 0s88 34 138 0v58H112z" fill="#d8f3ff" opacity=".85"/>',
+        seal: '<path d="M178 132h154v154H178z" rx="22" fill="#f7efe0" opacity=".78"/><path d="M210 176h90v18h-90zm0 42h90v18h-90z" fill="#172033" opacity=".42"/>',
+      }[motif];
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 640" role="img" aria-label="${safeTitle}">
+          <defs>
+            <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="${palette[0]}"/>
+              <stop offset=".58" stop-color="${palette[1]}"/>
+              <stop offset="1" stop-color="${palette[2]}"/>
+            </linearGradient>
+            <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#111827" flood-opacity=".26"/>
+            </filter>
+          </defs>
+          <rect width="512" height="640" fill="url(#bg)"/>
+          <circle cx="102" cy="116" r="72" fill="#fff" opacity=".13"/>
+          <circle cx="420" cy="210" r="118" fill="#fff" opacity=".10"/>
+          <path d="M76 524c58-84 126-128 202-128s128 44 158 128v116H76z" fill="#111827" opacity=".76"/>
+          <g filter="url(#shadow)">
+            <path d="M144 250c0-78 50-142 112-142s112 64 112 142v116c0 50-50 90-112 90s-112-40-112-90z" fill="#f7efe0"/>
+            <path d="M140 244c10-86 58-148 116-148 64 0 108 64 116 148-68-18-144-18-232 0z" fill="#172033" opacity=".88"/>
+            <circle cx="216" cy="292" r="9" fill="#172033"/>
+            <circle cx="296" cy="292" r="9" fill="#172033"/>
+            <path d="M226 348c18 14 42 14 60 0" fill="none" stroke="#172033" stroke-width="8" stroke-linecap="round"/>
+            <path d="M132 352c-22-18-38-54-36-92 24 6 42 28 44 54z" fill="${palette[2]}" opacity=".84"/>
+            <path d="M380 352c22-18 38-54 36-92-24 6-42 28-44 54z" fill="${palette[2]}" opacity=".84"/>
+            ${motifShape}
+          </g>
+          <text x="256" y="582" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="800" fill="#fff">${safeTitle.slice(0, 18)}</text>
+        </svg>`;
+      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    }
+
+    function buildImagePrompt(item, character) {
+      const reference = item.images[0] ? `Reference image URL: ${item.images[0]}` : 'Reference image URL: none';
+      return [
+        '[IMAGE GENERATION PROMPT]',
+        `Create an original otaku anime dating-sim character based on the Korean cultural heritage asset "${item.name}".`,
+        '',
+        `Character concept: ${character.subject}`,
+        `Archetype: ${character.archetype}, smug teasing visual-novel love-interest energy, slightly annoying but charming.`,
+        'Style: high-quality 2D anime illustration, modern otome / bishoujo game character design, clean line art, expressive eyes, polished cel shading, character key visual, half-body portrait.',
+        'Do not depict or recreate a real historical person. If the source is a tomb, portrait, shrine, birthplace, old house, memorial stone, or any real person-related asset, personify only the place, object, memory, material, or atmosphere as a fictional guardian character.',
+        'Use heritage motifs as accessories or costume details only: stone texture, pagoda silhouette, old map pattern, river color accents, traditional Korean ornament, local landscape colors.',
+        'Avoid photorealism, avoid copying the source photo directly, avoid real-person likeness, avoid sacred-object damage, avoid parodying a specific deceased person.',
+        '',
+        '[SOURCE DATA]',
+        `Heritage name: ${item.name}`,
+        `Safe subject: ${character.subject}`,
+        `Description: ${item.description}`,
+        `Location: ${item.address || 'unknown'}`,
+        reference,
+      ].join('\n');
+    }
+
+    function buildCharacter(item) {
+      const text = `${item.name} ${item.description} ${item.address}`;
+      const material = getMaterialType(text);
+      const shortDesc = item.description.length > 130 ? `${item.description.slice(0, 130)}...` : item.description;
+      const keywords = normalizeKeywords(item);
+      const subject = getPersonSafeSubject(item);
+      const isPersonSafeMode = isHistoricalPersonItem(item);
+
+      const character = {
+        subject,
+        characterName: `${subject} 캐릭터`,
+        archetype: material,
+        tags: [
+          item.source === 'api' ? 'LIVE API' : 'SAMPLE',
+          material,
+          isPersonSafeMode ? '인물 직접 캐릭터화 제외' : '문화재 의인화',
+          item.organization || '관리기관 미상',
+        ],
+        summary: shortDesc,
+        dialogues: [
+          `내가 ${item.name} 그 자체의 얼굴이라고 착각하면 곤란해. 나는 설명과 사진에서 뽑아낸 분위기 담당이거든.`,
+          isPersonSafeMode
+            ? '실제 역사 인물은 캐릭터로 안 만들 거야. 대신 이 장소가 품은 기억만 의인화했지.'
+            : `설명에 적힌 내 역사 봤지? 오래된 척이 아니라 오래 버틴 쪽이야. 너보다 끈기 있음.`,
+          /돌|석|탑|암|바위/.test(text)
+            ? '나 돌이라서 마음이 딱딱한 게 아니라, 아무한테나 안 흔들리는 거거든?'
+            : '나한테 플러팅하려면 역사적 근거 정도는 들고 와. 빈말은 문화재 보존 대상 아님.',
+          item.address
+            ? `${item.address} 근처까지 와서 인증샷 찍으면, 오늘은 특별히 대답 한 번 더 해줄게.`
+            : '현장에 직접 와서 인증샷 찍으면, 오늘은 특별히 대답 한 번 더 해줄게.',
+          `검색 키워드는 링크 대신 줄게. ${keywords[0]}, ${keywords[1]} 정도면 지역감은 챙겼다.`,
+        ],
+        keywords,
+        referenceImageUrl: item.images[0] || '',
+      };
+      character.generatedImageUrl = createCharacterSvg(item, character);
+      character.imagePrompt = buildImagePrompt(item, character);
+      return character;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function renderCharacter(item) {
+      const character = buildCharacter(item);
+      const referenceText = character.referenceImageUrl
+        ? '사진 URL은 캐릭터 이미지가 아니라 생성 참고값으로만 사용합니다.'
+        : '사진 URL이 없어 설명 텍스트만 생성 참고값으로 사용합니다.';
+
+      elements.character.innerHTML = `
+        <div class="portrait">
+          <img class="generated-art" src="${escapeHtml(character.generatedImageUrl)}" alt="${escapeHtml(character.characterName)}" />
+          <div class="reference-note">${escapeHtml(referenceText)}</div>
+          <div class="badge">
+            <div class="badge-name">${escapeHtml(character.characterName)}</div>
+            <div class="badge-type">${escapeHtml(character.archetype)}</div>
+          </div>
+        </div>
+        <div class="profile">
+          <div class="profile-head">
+            <div class="tags">
+              ${character.tags.map((tag, index) => `<span class="tag ${index === 1 ? 'rose' : index === 2 ? 'gold' : ''}">${escapeHtml(tag)}</span>`).join('')}
+            </div>
+            <h2>${escapeHtml(item.name)}</h2>
+            <p class="description">${escapeHtml(character.summary)}</p>
+          </div>
+
+          <ul class="dialogues">
+            ${character.dialogues.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}
+          </ul>
+
+          <div class="prompt-box">
+            <div class="prompt-head">
+              <p class="prompt-title">오타쿠 애니 캐릭터 생성 프롬프트</p>
+              <button class="copy-button" type="button" data-copy-prompt>복사</button>
+            </div>
+            <pre class="prompt-output">${escapeHtml(character.imagePrompt)}</pre>
+          </div>
+
+          <div class="keyword-box">
+            <div>
+              <p class="keyword-title">위치 기반 특산물/기념품 검색 키워드</p>
+              <p class="keyword-text">외부 홍보 링크를 만들지 않고, 문화재 위치와 설명에서 검색 가능한 키워드만 제안합니다.</p>
+            </div>
+            <ul class="keyword-list">
+              ${character.keywords.map((keyword) => `<li>${escapeHtml(keyword)}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+
+      const copyButton = elements.character.querySelector('[data-copy-prompt]');
+      copyButton.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(character.imagePrompt);
+          copyButton.textContent = '복사됨';
+          setTimeout(() => {
+            copyButton.textContent = '복사';
+          }, 1400);
+        } catch {
+          copyButton.textContent = '복사 실패';
+          setTimeout(() => {
+            copyButton.textContent = '복사';
+          }, 1400);
+        }
+      });
+
+      elements.rawOutput.textContent = item.raw || JSON.stringify(item, null, 2);
+    }
+
+    async function runWorkflow() {
+      const url = buildUrl();
+      elements.runBtn.disabled = true;
+      setStatus('API 호출 중...');
+
+      try {
+        const response = await fetch(url.toString(), {
+          method: 'GET',
+          headers: {
+            Accept: 'application/xml, text/xml, */*',
+          },
+        });
+
+        const text = await response.text();
+        if (!response.ok) {
+          throw new Error(`API 오류: ${response.status}`);
+        }
+
+        const item = parseXmlItem(text);
+        renderCharacter(item);
+        setStatus(`완료: ${item.name} 데이터 1개를 변환했습니다.`, 'done');
+      } catch (error) {
+        const message = error && error.message ? error.message : String(error);
+        setStatus(`실패: ${message} 샘플 데이터로 화면을 채웠습니다.`, 'error');
+        renderCharacter(sampleItem);
+      } finally {
+        elements.runBtn.disabled = false;
+      }
+    }
+
+    elements.runBtn.addEventListener('click', runWorkflow);
+    elements.sampleBtn.addEventListener('click', () => {
+      renderCharacter(sampleItem);
+      setStatus('샘플 데이터로 화면을 채웠습니다.', 'done');
+    });
+
+    renderCharacter(sampleItem);
+  </script>
+</body>
+</html>

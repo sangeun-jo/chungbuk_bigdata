@@ -1,0 +1,1 @@
+{"errorType":"NotAuthorizedError","message":"App(충주빅데이터) disabled OPEN_MAP_AND_LOCAL service."}
